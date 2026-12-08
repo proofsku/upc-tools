@@ -1,6 +1,6 @@
 {
   "name": "@proofsku/upc-tools",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Check UPC, EAN and GTIN codes: check digits, lost leading zeros from Excel, scientific notation, UPC-E and GTIN to UPC conversion.",
   "type": "module",
   "main": "index.js",

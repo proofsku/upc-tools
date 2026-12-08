@@ -89,6 +89,18 @@ Spaces, dashes, a trailing `.0` and Excel text wrappers such as `="036000291452"
 
 The same checks run in the free browser tools at [proofsku.com/tools](https://proofsku.com/tools): UPC check digit calculator, UPC leading zeros fixer and GTIN to UPC converter. [ProofSKU](https://proofsku.com) also checks whole auto parts product files (UPCs, part numbers, sizes and weights). This library is published by ProofSKU.
 
+## Guides
+
+Background on the problems this library checks for:
+
+- [Why Excel drops UPC leading zeros and how to get them back](https://proofsku.com/guides/upc-leading-zeros-excel)
+- [Excel shows a UPC as 1.23457E+11: how to get the full code back](https://proofsku.com/guides/excel-upc-scientific-notation)
+- [UPC vs EAN vs GTIN: what the difference is and which one to use](https://proofsku.com/guides/upc-vs-ean-vs-gtin)
+- [EAN to UPC: when an EAN-13 converts to a UPC and when it cannot](https://proofsku.com/guides/ean-to-upc)
+- [UPC-E to UPC-A: how to expand an 8-digit UPC to 12 digits](https://proofsku.com/guides/upc-e-to-upc-a)
+- [GTIN-14 and case pack barcodes: why a 14-digit code is not the item UPC](https://proofsku.com/guides/gtin-14-case-pack-barcode)
+- [What the numbers on a UPC mean](https://proofsku.com/guides/what-upc-numbers-mean)
+
 ## License
 
 MIT

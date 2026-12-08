@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "proofsku-upc-tools"
-version = "0.1.0"
+version = "0.1.1"
 description = "Check UPC, EAN and GTIN codes: check digits, lost leading zeros from Excel, scientific notation, UPC-E and GTIN to UPC conversion."
 readme = "README.md"
 license = "MIT"
