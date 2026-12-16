@@ -89,6 +89,8 @@ Spaces, dashes, a trailing `.0` and Excel text wrappers such as `="036000291452"
 
 The same checks run in the free browser tools at [proofsku.com/tools](https://proofsku.com/tools): UPC check digit calculator, UPC leading zeros fixer and GTIN to UPC converter. [ProofSKU](https://proofsku.com) also checks whole auto parts product files (UPCs, part numbers, sizes and weights). This library is published by ProofSKU.
 
+The browser tools are listed in [awesome-amazon-seller](https://github.com/ScaleLeap/awesome-amazon-seller), a curated list of tools for Amazon sellers.
+
 ## Guides
 
 Background on the problems this library checks for:
