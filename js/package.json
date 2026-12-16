@@ -17,6 +17,11 @@
   },
   "keywords": ["upc", "ean", "gtin", "barcode", "check digit", "leading zeros", "excel", "csv", "product data"],
   "homepage": "https://proofsku.com/tools",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/proofsku/upc-tools.git",
+    "directory": "js"
+  },
   "license": "MIT",
   "engines": {
     "node": ">=18"
