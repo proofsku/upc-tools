@@ -93,6 +93,14 @@ Spaces, dashes, a trailing `.0` and Excel text wrappers such as `="036000291452"
 npx skills add proofsku/upc-tools
 ```
 
+## MCP server
+
+[`mcp`](mcp/README.md) is an MCP server with the same checks for AI assistants: UPC codes from spreadsheets, package sizes and weights (with dimensional weight), and whole product rows. It runs locally and needs no API key.
+
+```
+claude mcp add supplier-check -- npx -y @proofsku/supplier-check-mcp
+```
+
 ## Online versions
 
 The same checks run in the free browser tools at [proofsku.com/tools](https://proofsku.com/tools): UPC check digit calculator, UPC leading zeros fixer and GTIN to UPC converter. [ProofSKU](https://proofsku.com) also checks whole auto parts product files (UPCs, part numbers, sizes and weights). This library is published by ProofSKU.

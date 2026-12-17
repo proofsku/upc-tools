@@ -1,6 +1,6 @@
 {
   "name": "@proofsku/supplier-check-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server that checks supplier product file rows: UPCs broken by Excel, part numbers turned into dates, package sizes and weights that cannot be real, dimensional weight.",
   "type": "module",
   "bin": {

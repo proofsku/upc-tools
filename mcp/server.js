@@ -13,7 +13,7 @@ const reply = (data) => ({
 
 const value = z.union([z.string(), z.number()]).optional()
 
-const server = new McpServer({ name: 'supplier-check', version: '0.1.0' })
+const server = new McpServer({ name: 'supplier-check', version: '0.1.1' })
 
 server.registerTool(
   'check_upc_codes',
