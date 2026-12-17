@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.proofsku/supplier-check",
+  "title": "Supplier product file check",
+  "description": "Check supplier product rows: UPCs broken by Excel, impossible package sizes and weights.",
+  "repository": {
+    "url": "https://github.com/proofsku/upc-tools",
+    "source": "github",
+    "subfolder": "mcp"
+  },
+  "websiteUrl": "https://proofsku.com/tools",
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@proofsku/supplier-check-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
