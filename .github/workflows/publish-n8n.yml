@@ -1,0 +1,29 @@
+name: Publish n8n node
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "n8n-v*"
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      id-token: write
+      contents: read
+    defaults:
+      run:
+        working-directory: n8n
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+      - run: npm view "@proofsku/n8n-nodes-supplier-check@$(node -p "require('./package.json').version")" version | grep -q . || npm publish --access public --provenance
