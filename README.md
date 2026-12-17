@@ -85,6 +85,14 @@ Spaces, dashes, a trailing `.0` and Excel text wrappers such as `="036000291452"
 
 `PAD_FORMULA` puts lost zeros back in a column of 11-digit UPCs, and `CHECK_DIGIT_FORMULA` returns TRUE when a 12-digit UPC in B2 has a correct check digit.
 
+## Agent skill
+
+[`skills/supplier-file-check`](skills/supplier-file-check/SKILL.md) is an Agent Skill for Claude Code and other AI agents. It checks a whole supplier product file (CSV or XLSX) with this library plus part number, size and weight checks, and writes a report next to the file without changing your values.
+
+```
+npx skills add proofsku/upc-tools
+```
+
 ## Online versions
 
 The same checks run in the free browser tools at [proofsku.com/tools](https://proofsku.com/tools): UPC check digit calculator, UPC leading zeros fixer and GTIN to UPC converter. [ProofSKU](https://proofsku.com) also checks whole auto parts product files (UPCs, part numbers, sizes and weights). This library is published by ProofSKU.
