@@ -105,6 +105,10 @@ claude mcp add supplier-check -- npx -y @proofsku/supplier-check-mcp
 
 [`n8n`](n8n/README.md) is an n8n community node with the same checks for workflows: UPC codes, package sizes and weights, and whole product rows. Install it in self-hosted n8n under Settings, Community Nodes: `@proofsku/n8n-nodes-supplier-check`.
 
+## GitHub Action
+
+[UPC check for CSV files](https://github.com/marketplace/actions/upc-check-for-csv-files) runs the same checks on CSV and TSV files in a repository and marks each bad code on its line in the pull request: `uses: proofsku/upc-check-action@v1`. Source: [proofsku/upc-check-action](https://github.com/proofsku/upc-check-action).
+
 ## Online versions
 
 The same checks run in the free browser tools at [proofsku.com/tools](https://proofsku.com/tools): UPC check digit calculator, UPC leading zeros fixer and GTIN to UPC converter. [ProofSKU](https://proofsku.com) also checks whole auto parts product files (UPCs, part numbers, sizes and weights). This library is published by ProofSKU.
