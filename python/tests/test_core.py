@@ -25,10 +25,27 @@ class CoreTest(unittest.TestCase):
     def test_scientific_notation_cannot_be_repaired(self):
         self.assertEqual(analyze("3.60003E+10"), Verdict("scientific"))
 
-    def test_wrong_check_digit_shows_the_right_one(self):
+    def test_wrong_check_digit_does_not_suggest_a_code(self):
+        self.assertEqual(analyze("036000291453"), Verdict("bad-check", format="UPC-A"))
+        self.assertNotIn("036000291452", describe(analyze("036000291453")))
+        self.assertTrue(describe(analyze("4006381333932")).startswith("Wrong check digit for an EAN-13"))
+        self.assertNotIn("036000291452", describe(analyze("03600029145")))
+
+    def test_placeholder_codes_are_not_real(self):
+        self.assertEqual(analyze("000000000017"), Verdict("placeholder"))
+        self.assertEqual(analyze("0000000017"), Verdict("placeholder"))
+
+    def test_restricted_and_coupon_ranges_are_flagged(self):
         self.assertEqual(
-            analyze("036000291453"), Verdict("bad-check", format="UPC-A", expected="036000291452")
+            analyze("212345678909"),
+            Verdict("valid", format="UPC-A", code="212345678909", range="restricted"),
         )
+        self.assertEqual(analyze("512345678900").range, "coupon")
+        self.assertIn("Google Merchant Center does not accept it", describe(analyze("212345678909")))
+
+    def test_decimal_comma_and_non_breaking_space(self):
+        self.assertEqual(analyze("1,23457E+11"), Verdict("scientific"))
+        self.assertEqual(analyze("036000\u00a0291452").code, "036000291452")
 
     def test_junk_values(self):
         self.assertEqual(analyze(""), Verdict("empty"))
@@ -51,6 +68,9 @@ class CoreTest(unittest.TestCase):
         self.assertEqual(to_upc("00036000291452").upc, "036000291452")
         self.assertIsNone(to_upc("4006381333931").upc)
         self.assertIsNone(to_upc("10036000291459").upc)
+        self.assertNotIn("036000291452", to_upc("10036000291459").text)
+        self.assertEqual(to_upc("36000291452").upc, "036000291452")
+        self.assertEqual(analyze("00036000291452").format, "UPC-A in 14-digit form")
 
 
 if __name__ == "__main__":

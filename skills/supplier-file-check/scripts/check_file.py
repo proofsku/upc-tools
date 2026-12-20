@@ -41,7 +41,13 @@ UPC_ISSUES = {
     "bad-length": "UPC length is not 8, 12, 13 or 14 digits",
     "bad-check": "UPC check digit is wrong",
     "repeated": "UPC is not a real code: all digits the same",
+    "placeholder": "UPC is not a real code: almost all zeros, like a placeholder",
     "restored": "UPC lost leading zeros, restored in 'UPC fixed'",
+}
+
+RANGE_ISSUES = {
+    "restricted": "UPC is in a restricted range that Google Merchant Center does not accept",
+    "coupon": "UPC is in a coupon range that Google Merchant Center does not accept",
 }
 
 
@@ -124,6 +130,8 @@ def check(frame, columns):
                     problems.append(UPC_ISSUES[verdict.kind])
                 if verdict.kind == "restored":
                     fixed[index] = verdict.code
+                if getattr(verdict, "range", None) in RANGE_ISSUES:
+                    problems.append(RANGE_ISSUES[verdict.range])
                 if verdict.kind in ("valid", "restored"):
                     code = verdict.code.zfill(14)
         sides = [value.get(field, "") for field in ("length", "width", "height") if field in columns]

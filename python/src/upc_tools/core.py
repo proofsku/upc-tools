@@ -2,9 +2,18 @@ import re
 from dataclasses import dataclass
 from typing import Optional
 
-SCIENTIFIC = re.compile(r"^[0-9]*\.?[0-9]+[eE][+-]?[0-9]+$")
+SCIENTIFIC = re.compile(r"^[0-9]*[.,]?[0-9]+[eE][+-]?[0-9]+$")
+SEPARATORS = re.compile("[ \u00a0-]")
 TEXT_WRAPPER = re.compile(r"^=?[\"']+|[\"']+$")
 FORMATS = {8: "EAN-8", 12: "UPC-A", 13: "EAN-13", 14: "GTIN-14"}
+EAN_8_OR_UPC_E = "EAN-8 or UPC-E"
+RANGE_NOTES = {
+    "restricted": (
+        ", but in a restricted range (prefix 02, 04 or 2) meant for use inside a store or company. "
+        "Google Merchant Center does not accept it"
+    ),
+    "coupon": ", but in a coupon range (prefix 05, 98 or 99). Google Merchant Center does not accept it",
+}
 
 PAD_FORMULA = '=TEXT(A2,"000000000000")'
 CHECK_DIGIT_FORMULA = (
@@ -18,15 +27,15 @@ class Verdict:
     kind: str
     format: Optional[str] = None
     code: Optional[str] = None
-    expected: Optional[str] = None
     length: Optional[int] = None
-    with_check_digit: Optional[str] = None
+    range: Optional[str] = None
 
 
 @dataclass(frozen=True)
 class Conversion:
     upc: Optional[str]
     text: str
+    note: Optional[str] = None
 
 
 def check_digit(body: str) -> int:
@@ -48,6 +57,30 @@ def _is_repeated(digits: str) -> bool:
     return len(set(digits)) == 1
 
 
+def _is_placeholder(digits: str) -> bool:
+    return len(digits) != 8 and len(digits.lstrip("0")) <= 7
+
+
+def _range_of(digits: str) -> Optional[str]:
+    if len(digits) == 12:
+        gtin13 = "0" + digits
+    elif len(digits) == 14 and digits[0] == "0":
+        gtin13 = digits[1:]
+    else:
+        gtin13 = digits
+    if len(gtin13) != 13:
+        return None
+    if gtin13.startswith(("02", "04", "2")):
+        return "restricted"
+    if gtin13.startswith(("05", "98", "99")):
+        return "coupon"
+    return None
+
+
+def range_note(range_: Optional[str]) -> str:
+    return RANGE_NOTES.get(range_, "")
+
+
 def expand_upc_e(code: str) -> str:
     body = code[1:7]
     last = body[5]
@@ -62,8 +95,16 @@ def expand_upc_e(code: str) -> str:
     return code[0] + expanded + code[7]
 
 
-def _format_name(length: int) -> str:
-    return FORMATS.get(length, f"{length}-digit code")
+def _format_name(digits: str) -> str:
+    if len(digits) == 14 and digits.startswith("00"):
+        return "UPC-A in 14-digit form"
+    if len(digits) == 14 and digits[0] == "0":
+        return "EAN-13 in 14-digit form"
+    return FORMATS.get(len(digits), f"{len(digits)}-digit code")
+
+
+def _with_article(format_: str) -> str:
+    return ("an " if format_.startswith("EAN") else "a ") + format_
 
 
 def analyze(raw) -> Verdict:
@@ -72,31 +113,33 @@ def analyze(raw) -> Verdict:
         return Verdict("empty")
     if SCIENTIFIC.match(value):
         return Verdict("scientific")
-    digits = re.sub(r"[ -]", "", re.sub(r"\.0+$", "", value))
+    digits = SEPARATORS.sub("", re.sub(r"\.0+$", "", value))
     if not re.fullmatch(r"[0-9]+", digits):
         return Verdict("not-digits")
     if len(digits) in (10, 11):
         restored = digits.zfill(12)
-        if not _is_repeated(restored) and _has_valid_check_digit(restored):
-            return Verdict("restored", code=restored)
-        return Verdict(
-            "bad-length",
-            length=len(digits),
-            with_check_digit=with_check_digit(digits) if len(digits) == 11 else None,
-        )
+        if _is_repeated(restored) or _is_placeholder(restored):
+            return Verdict("placeholder")
+        if _has_valid_check_digit(restored):
+            return Verdict("restored", code=restored, range=_range_of(restored))
+        return Verdict("bad-length", length=len(digits))
     if len(digits) not in (8, 12, 13, 14):
         return Verdict("bad-length", length=len(digits))
     if _is_repeated(digits):
         return Verdict("repeated")
+    if _is_placeholder(digits):
+        return Verdict("placeholder")
+    upc_e = len(digits) == 8 and digits[0] in "01" and _has_valid_check_digit(expand_upc_e(digits))
     if _has_valid_check_digit(digits):
-        return Verdict("valid", format=_format_name(len(digits)), code=digits)
-    if len(digits) == 8 and digits[0] in "01" and _has_valid_check_digit(expand_upc_e(digits)):
+        return Verdict(
+            "valid",
+            format=EAN_8_OR_UPC_E if upc_e else _format_name(digits),
+            code=digits,
+            range=_range_of(digits),
+        )
+    if upc_e:
         return Verdict("valid", format="UPC-E", code=digits)
-    return Verdict(
-        "bad-check",
-        format=_format_name(len(digits)),
-        expected=with_check_digit(digits[:-1]),
-    )
+    return Verdict("bad-check", format=_format_name(digits))
 
 
 def describe(verdict: Verdict) -> str:
@@ -109,11 +152,13 @@ def describe(verdict: Verdict) -> str:
         return "Contains characters other than digits"
     if kind == "repeated":
         return "Not a real code: all digits are the same"
+    if kind == "placeholder":
+        return "Not a real code: almost all zeros, like a placeholder"
     if kind == "bad-length":
-        if verdict.with_check_digit:
+        if verdict.length in (10, 11):
             return (
-                "11 digits: not a UPC with lost zeros. If the check digit is missing, "
-                f"the full code is {verdict.with_check_digit}"
+                f"{verdict.length} digits: not a UPC with lost zeros, because the check digit does not match. "
+                "A digit is missing or wrong, take the code from the original source"
             )
         return (
             f"{verdict.length} digits: a UPC has 12, an EAN 13, a GTIN-14 14 "
@@ -121,39 +166,49 @@ def describe(verdict: Verdict) -> str:
         )
     if kind == "bad-check":
         return (
-            f"Wrong check digit for a {verdict.format}. "
-            f"With the right check digit it would be {verdict.expected}"
+            f"Wrong check digit for {_with_article(verdict.format)}. The mistake can be in any digit, "
+            "so take the code from the original source instead of changing the last digit"
         )
     if kind == "restored":
-        return f"Leading zeros were lost. The full UPC is {verdict.code}"
-    return f"Valid {verdict.format}"
+        return f"Leading zeros were lost. The full UPC is {verdict.code}{range_note(verdict.range)}"
+    if verdict.format == EAN_8_OR_UPC_E:
+        return (
+            "Valid both as an EAN-8 and as a UPC-E. "
+            f"As a UPC-E, its full UPC-A is {expand_upc_e(verdict.code)}"
+        )
+    return f"Valid {verdict.format}{range_note(verdict.range)}"
 
 
 def to_upc(raw) -> Conversion:
     verdict = analyze(raw)
+    note = range_note(verdict.range) or None
+    if verdict.kind == "restored":
+        return Conversion(verdict.code, "UPC-A that lost its leading zeros", note)
     if verdict.kind != "valid":
         return Conversion(None, describe(verdict))
     code = verdict.code
     if verdict.format == "UPC-E":
         return Conversion(expand_upc_e(code), "UPC-E, the short form of this UPC-A")
+    if verdict.format == EAN_8_OR_UPC_E:
+        return Conversion(
+            expand_upc_e(code),
+            "Valid both as an EAN-8 and as a UPC-E. An EAN-8 has no UPC-A form. "
+            "If the package has a UPC-E barcode, its UPC-A is",
+        )
     if len(code) == 8:
         return Conversion(None, "EAN-8: a short code that has no UPC-A form")
     if len(code) == 12:
-        return Conversion(code, "Already a UPC-A")
+        return Conversion(code, "Already a UPC-A", note)
     if len(code) == 13:
         if code[0] == "0":
-            return Conversion(code[1:], "EAN-13 that starts with 0: the same code as this UPC-A")
+            return Conversion(code[1:], "EAN-13 that starts with 0: the same code as this UPC-A", note)
         return Conversion(None, "EAN-13 that does not start with 0: it has no UPC-A form")
     if code.startswith("00"):
-        return Conversion(code[2:], "GTIN-14 that starts with 00: the same code as this UPC-A")
+        return Conversion(code[2:], "14-digit form of a UPC-A with zeros in front: the same code as this UPC-A", note)
     if code[0] == "0":
-        return Conversion(None, "GTIN-14 of an EAN-13 code that does not start with 0: it has no UPC-A form")
+        return Conversion(None, "14-digit form of an EAN-13 that does not start with 0: it has no UPC-A form")
     if code[0] == "9":
         return Conversion(None, "GTIN-14 that starts with 9 marks a variable measure item: it has no UPC-A form")
     if code[1] == "0":
-        return Conversion(
-            None,
-            "GTIN-14 of a case or pack, not of a single item. If it was built from the item code, "
-            f"the item UPC is {with_check_digit(code[2:13])}. Confirm with the supplier",
-        )
+        return Conversion(None, "GTIN-14 of a case or pack, not of a single item. Ask the supplier for the item UPC")
     return Conversion(None, "GTIN-14 of a case or pack whose item code is not a UPC-A")

@@ -23,7 +23,7 @@ verdict.kind, verdict.code
 # ('restored', '036000291452')
 
 describe(analyze("036000291453"))
-# 'Wrong check digit for a UPC-A. With the right check digit it would be 036000291452'
+# 'Wrong check digit for a UPC-A. The mistake can be in any digit, so take the code from the original source instead of changing the last digit'
 
 describe(analyze("3.60003E+10"))
 # 'Scientific notation: Excel has already lost digits, take the code from the original source'
@@ -60,7 +60,7 @@ analyze('36000291452')
 // { kind: 'restored', code: '036000291452' }
 
 describe(analyze('036000291453'))
-// 'Wrong check digit for a UPC-A. With the right check digit it would be 036000291452'
+// 'Wrong check digit for a UPC-A. The mistake can be in any digit, so take the code from the original source instead of changing the last digit'
 
 toUpc('04252614').upc
 // '042100005264'
@@ -70,16 +70,19 @@ toUpc('04252614').upc
 
 | kind | Meaning |
 |---|---|
-| `valid` | Valid code, with `format` (UPC-A, EAN-13, EAN-8, UPC-E, GTIN-14) and `code` |
-| `restored` | 10 or 11 digits that become a valid UPC-A when the lost leading zeros are put back |
-| `bad-check` | Wrong check digit, `expected` holds the code with the right one |
-| `bad-length` | Not 8, 12, 13 or 14 digits. For 11 digits it also gives the code with a check digit added |
+| `valid` | Valid code, with `format` (UPC-A, EAN-13, EAN-8, UPC-E, EAN-8 or UPC-E, GTIN-14, UPC-A or EAN-13 in 14-digit form), `code` and, for codes Google Merchant Center does not accept, `range`: `restricted` (prefix 02, 04 or 2) or `coupon` (prefix 05, 98 or 99) |
+| `restored` | 10 or 11 digits that become a valid UPC-A when the lost leading zeros are put back, with `code` and `range` like `valid` |
+| `bad-check` | Wrong check digit. No corrected code is given: the mistake can be in any digit |
+| `bad-length` | Not 8, 12, 13 or 14 digits, or 10 or 11 digits that do not become a valid UPC-A with zeros in front |
 | `scientific` | Scientific notation such as `3.60003E+10`: the digits cannot be recovered |
 | `repeated` | All digits the same, such as `000000000000` |
+| `placeholder` | Almost all zeros, such as `000000000017`: not a real code |
 | `not-digits` | Contains letters or other characters |
 | `empty` | Empty value |
 
-Spaces, dashes, a trailing `.0` and Excel text wrappers such as `="036000291452"` or `'036000291452` are ignored.
+Spaces, non-breaking spaces, dashes, a trailing `.0` and Excel text wrappers such as `="036000291452"` or `'036000291452` are ignored.
+
+A valid check digit means the code is well formed. It does not show that the code was issued to your brand or product: look that up in [Verified by GS1](https://www2.gs1.org/services/verified-by-gs1).
 
 ## Excel formulas
 

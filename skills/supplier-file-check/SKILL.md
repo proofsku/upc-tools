@@ -11,9 +11,9 @@ Checks every row of a product file and reports what is wrong, without changing t
 
 - Never invent a value. The only fix that is safe without a source is putting back leading zeros when the check digit confirms the result. Everything else is reported for the user to decide.
 - Read every column as text. Reading UPCs as numbers is what breaks them in the first place.
-- Dimensions are expected in inches and weight in pounds. If the file uses centimeters or kilograms, convert first (1 in = 2.54 cm, 1 kg = 2.20462 lb) and say so.
+- Dimensions are expected in inches and weight in pounds. If the file uses centimeters or kilograms, convert first (1 in = 2.54 cm, 1 lb = 0.45359237 kg) and say so.
 - A UPC in scientific notation (`3.60003E+10`) has already lost digits. It cannot be repaired from the file. The user has to take it from the original supplier file or the product.
-- A restored code is well formed, not proven to be the right product. About one in ten random typos still passes the check digit test.
+- A restored or valid code is well formed, not proven to be the right product. The check digit catches every single wrong digit and most swaps of two neighboring digits, but a code with several mistakes can still pass. To see which company licensed a code, look it up in Verified by GS1.
 
 ## Steps
 
@@ -39,9 +39,10 @@ Checks every row of a product file and reports what is wrong, without changing t
 |---|---|---|
 | UPC lost leading zeros | 10 or 11 digits that become a valid UPC-A with zeros in front | Use the `UPC fixed` value, keep the column as text |
 | UPC in scientific notation | Excel stored the code as a number and dropped digits | Take the code from the original source |
-| UPC check digit is wrong | A typo, or the code was cut or padded | Check the code with the supplier; the expected check digit is shown, but it is not proof of the right code |
-| UPC length is not 8, 12, 13 or 14 | Not a valid GTIN length | 11 digits may be a UPC without its check digit; confirm with the supplier |
-| UPC is not a real code | All digits the same, such as 000000000000 | Placeholder, needs a real code or "Does not apply" where the marketplace allows it |
+| UPC check digit is wrong | A typo, or the code was cut or padded | Take the code from the supplier or the package. Do not change the last digit to make it pass: the mistake can be in any digit |
+| UPC length is not 8, 12, 13 or 14 | Not a valid GTIN length | A digit is missing or extra; take the code from the supplier |
+| UPC is not a real code | All digits the same, such as 000000000000, or almost all zeros, such as 000000000017 | Placeholder, needs a real code or "Does not apply" where the marketplace allows it |
+| UPC is in a restricted or coupon range | Valid, but the prefix is 02, 04 or 2 (store or company use) or 05, 98 or 99 (coupons) | Google Merchant Center does not accept it; ask the supplier for the retail GTIN |
 | Same UPC on different products | One code on rows with a different brand or part number | Only one of them can be right |
 | Brand or MPN is empty | Placeholder values such as N/A, TBD, CALL, #N/A count as empty | Fill from the supplier |
 | MPN looks changed by Excel | Values like 12-Mar, Mar-12, 3/12/24 or 1.2E+5 | The original part number is lost; take it from the supplier |

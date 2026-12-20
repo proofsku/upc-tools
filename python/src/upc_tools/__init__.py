@@ -7,6 +7,7 @@ from upc_tools.core import (
     check_digit,
     describe,
     expand_upc_e,
+    range_note,
     to_upc,
     with_check_digit,
 )
@@ -20,6 +21,7 @@ __all__ = [
     "check_digit",
     "describe",
     "expand_upc_e",
+    "range_note",
     "to_upc",
     "with_check_digit",
 ]

@@ -27,6 +27,14 @@ test('checkCode restores lost zeros only with a valid check digit', () => {
 	assert.equal(checkCode('00036000291452').upcA, '036000291452');
 });
 
+test('checkCode never suggests a code and flags placeholders and ranges', () => {
+	assert.doesNotMatch(checkCode('036000291453').message, /036000291452/);
+	assert.doesNotMatch(checkCode('10036000291459').upcANote, /036000291452/);
+	assert.equal(checkCode('000000000017').status, 'placeholder');
+	assert.match(checkCode('212345678909').message, /restricted range/);
+	assert.ok(checkRows([{ upc: '512345678900' }])[0].issues.includes('UPC is in a coupon range that Google Merchant Center does not accept'));
+});
+
 test('convertPackage converts metric and warns about impossible values', () => {
 	const metric = convertPackage({ length: 25.4, width: 20.32, height: 15.24, weight: 2 }, { lengthUnit: 'cm', weightUnit: 'kg' });
 	assert.deepEqual([metric.lengthIn, metric.widthIn, metric.heightIn, metric.dimensionalWeightLb], [10, 8, 6, 3.45]);

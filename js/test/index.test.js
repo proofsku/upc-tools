@@ -12,6 +12,7 @@ test('valid codes of every length', () => {
   assert.deepEqual(analyze('4006381333931'), { kind: 'valid', format: 'EAN-13', code: '4006381333931' })
   assert.deepEqual(analyze('96385074'), { kind: 'valid', format: 'EAN-8', code: '96385074' })
   assert.deepEqual(analyze('10036000291459'), { kind: 'valid', format: 'GTIN-14', code: '10036000291459' })
+  assert.deepEqual(analyze('00036000291452'), { kind: 'valid', format: 'UPC-A in 14-digit form', code: '00036000291452' })
 })
 
 test('lost leading zeros are restored', () => {
@@ -24,8 +25,22 @@ test('scientific notation cannot be repaired', () => {
   assert.deepEqual(analyze('3.60003E+10'), { kind: 'scientific' })
 })
 
-test('wrong check digit shows the right one', () => {
-  assert.deepEqual(analyze('036000291453'), { kind: 'bad-check', format: 'UPC-A', expected: '036000291452' })
+test('wrong check digit does not suggest a code', () => {
+  assert.deepEqual(analyze('036000291453'), { kind: 'bad-check', format: 'UPC-A' })
+  assert.doesNotMatch(describe(analyze('036000291453')), /036000291452/)
+  assert.match(describe(analyze('4006381333932')), /^Wrong check digit for an EAN-13/)
+  assert.doesNotMatch(describe(analyze('03600029145')), /036000291452/)
+})
+
+test('placeholder codes are not real', () => {
+  assert.deepEqual(analyze('000000000017'), { kind: 'placeholder' })
+  assert.deepEqual(analyze('0000000017'), { kind: 'placeholder' })
+})
+
+test('restricted and coupon ranges are flagged', () => {
+  assert.deepEqual(analyze('212345678909'), { kind: 'valid', format: 'UPC-A', code: '212345678909', range: 'restricted' })
+  assert.equal(analyze('512345678900').range, 'coupon')
+  assert.match(describe(analyze('212345678909')), /Google Merchant Center does not accept it/)
 })
 
 test('junk values', () => {
@@ -51,4 +66,6 @@ test('GTIN and EAN to UPC', () => {
   assert.equal(toUpc('00036000291452').upc, '036000291452')
   assert.equal(toUpc('4006381333931').upc, null)
   assert.equal(toUpc('10036000291459').upc, null)
+  assert.doesNotMatch(toUpc('10036000291459').text, /036000291452/)
+  assert.deepEqual(toUpc('36000291452'), { upc: '036000291452', text: 'UPC-A that lost its leading zeros' })
 })

@@ -3,14 +3,18 @@ export type Verdict =
 	| { kind: 'scientific' }
 	| { kind: 'not-digits' }
 	| { kind: 'repeated' }
-	| { kind: 'bad-length'; length: number; withCheckDigit?: string }
-	| { kind: 'bad-check'; format: string; expected: string }
-	| { kind: 'restored'; code: string }
-	| { kind: 'valid'; format: string; code: string };
+	| { kind: 'placeholder' }
+	| { kind: 'bad-length'; length: number }
+	| { kind: 'bad-check'; format: string }
+	| { kind: 'restored'; code: string; range?: Range }
+	| { kind: 'valid'; format: string; code: string; range?: Range };
+
+export type Range = 'restricted' | 'coupon';
 
 export type Value = string | number | null | undefined;
 
-const SCIENTIFIC = /^[0-9]*\.?[0-9]+[eE][+-]?[0-9]+$/;
+const SCIENTIFIC = /^[0-9]*[.,]?[0-9]+[eE][+-]?[0-9]+$/;
+const SEPARATORS = /[ \u00a0-]/g;
 const TEXT_WRAPPER = /^=?["']+|["']+$/g;
 
 export const PLACEHOLDER_SIDES = new Set([1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 24]);
@@ -21,7 +25,7 @@ export const MAX_WEIGHT = 5000;
 export const MIN_DENSITY = 0.0001;
 export const MAX_DENSITY = 0.41;
 export const CM_PER_INCH = 2.54;
-export const LB_PER_KG = 2.20462;
+export const LB_PER_KG = 1 / 0.45359237;
 
 const EMPTY = new Set([
 	'N/A', 'NA', 'N.A.', 'N.A', '#N/A', '-', '--', '---', '...', '?', 'TBD', 'TBA', 'NONE', 'NIL', 'NULL',
@@ -42,7 +46,13 @@ const UPC_ISSUES: Record<string, string> = {
 	'bad-length': 'UPC length is not 8, 12, 13 or 14 digits',
 	'bad-check': 'UPC check digit is wrong',
 	repeated: 'UPC is not a real code: all digits are the same',
+	placeholder: 'UPC is not a real code: almost all zeros, like a placeholder',
 	restored: 'UPC lost its leading zeros, the check digit is valid after restoring them',
+};
+
+const RANGE_ISSUES: Record<Range, string> = {
+	restricted: 'UPC is in a restricted range that Google Merchant Center does not accept',
+	coupon: 'UPC is in a coupon range that Google Merchant Center does not accept',
 };
 
 const PLACEHOLDER = 'Dimensions look like a placeholder cube';
@@ -79,8 +89,43 @@ export function expandUpcE(code: string): string {
 	return code[0] + expanded + code[7];
 }
 
-const formatName = (length: number) =>
-	({ 8: 'EAN-8', 12: 'UPC-A', 13: 'EAN-13', 14: 'GTIN-14' } as Record<number, string>)[length] ?? `${length}-digit code`;
+const isPlaceholder = (digits: string) => digits.length !== 8 && digits.replace(/^0+/, '').length <= 7;
+
+function rangeOf(digits: string): Range | undefined {
+	const gtin13 = digits.length === 12 ? '0' + digits : digits.length === 14 && digits[0] === '0' ? digits.slice(1) : digits;
+	if (gtin13.length !== 13) {
+		return undefined;
+	}
+	if (gtin13.startsWith('02') || gtin13.startsWith('04') || gtin13[0] === '2') {
+		return 'restricted';
+	}
+	if (gtin13.startsWith('05') || gtin13.startsWith('98') || gtin13.startsWith('99')) {
+		return 'coupon';
+	}
+	return undefined;
+}
+
+const withRange = (digits: string) => {
+	const range = rangeOf(digits);
+	return range ? { range } : {};
+};
+
+const EAN_8_OR_UPC_E = 'EAN-8 or UPC-E';
+
+function formatName(digits: string) {
+	if (digits.length === 14 && digits.startsWith('00')) {
+		return 'UPC-A in 14-digit form';
+	}
+	if (digits.length === 14 && digits[0] === '0') {
+		return 'EAN-13 in 14-digit form';
+	}
+	return (
+		({ 8: 'EAN-8', 12: 'UPC-A', 13: 'EAN-13', 14: 'GTIN-14' } as Record<number, string>)[digits.length] ??
+		`${digits.length}-digit code`
+	);
+}
+
+const withArticle = (format: string) => (format.startsWith('EAN') ? 'an ' : 'a ') + format;
 
 export function analyze(raw: Value): Verdict {
 	const value = String(raw ?? '').trim().replace(TEXT_WRAPPER, '');
@@ -90,20 +135,19 @@ export function analyze(raw: Value): Verdict {
 	if (SCIENTIFIC.test(value)) {
 		return { kind: 'scientific' };
 	}
-	const digits = value.replace(/\.0+$/, '').replace(/[ -]/g, '');
+	const digits = value.replace(/\.0+$/, '').replace(SEPARATORS, '');
 	if (!/^[0-9]+$/.test(digits)) {
 		return { kind: 'not-digits' };
 	}
 	if (digits.length === 10 || digits.length === 11) {
 		const restored = digits.padStart(12, '0');
-		if (!isRepeated(restored) && hasValidCheckDigit(restored)) {
-			return { kind: 'restored', code: restored };
+		if (isRepeated(restored) || isPlaceholder(restored)) {
+			return { kind: 'placeholder' };
 		}
-		return {
-			kind: 'bad-length',
-			length: digits.length,
-			withCheckDigit: digits.length === 11 ? withCheckDigit(digits) : undefined,
-		};
+		if (hasValidCheckDigit(restored)) {
+			return { kind: 'restored', code: restored, ...withRange(restored) };
+		}
+		return { kind: 'bad-length', length: digits.length };
 	}
 	if (![8, 12, 13, 14].includes(digits.length)) {
 		return { kind: 'bad-length', length: digits.length };
@@ -111,13 +155,27 @@ export function analyze(raw: Value): Verdict {
 	if (isRepeated(digits)) {
 		return { kind: 'repeated' };
 	}
-	if (hasValidCheckDigit(digits)) {
-		return { kind: 'valid', format: formatName(digits.length), code: digits };
+	if (isPlaceholder(digits)) {
+		return { kind: 'placeholder' };
 	}
-	if (digits.length === 8 && (digits[0] === '0' || digits[0] === '1') && hasValidCheckDigit(expandUpcE(digits))) {
+	const upcE = digits.length === 8 && (digits[0] === '0' || digits[0] === '1') && hasValidCheckDigit(expandUpcE(digits));
+	if (hasValidCheckDigit(digits)) {
+		return { kind: 'valid', format: upcE ? EAN_8_OR_UPC_E : formatName(digits), code: digits, ...withRange(digits) };
+	}
+	if (upcE) {
 		return { kind: 'valid', format: 'UPC-E', code: digits };
 	}
-	return { kind: 'bad-check', format: formatName(digits.length), expected: withCheckDigit(digits.slice(0, -1)) };
+	return { kind: 'bad-check', format: formatName(digits) };
+}
+
+export function rangeNote(range?: Range): string {
+	if (range === 'restricted') {
+		return ', but in a restricted range (prefix 02, 04 or 2) meant for use inside a store or company. Google Merchant Center does not accept it';
+	}
+	if (range === 'coupon') {
+		return ', but in a coupon range (prefix 05, 98 or 99). Google Merchant Center does not accept it';
+	}
+	return '';
 }
 
 export function describe(verdict: Verdict): string {
@@ -130,21 +188,30 @@ export function describe(verdict: Verdict): string {
 			return 'Contains characters other than digits';
 		case 'repeated':
 			return 'Not a real code: all digits are the same';
+		case 'placeholder':
+			return 'Not a real code: almost all zeros, like a placeholder';
 		case 'bad-length':
-			return verdict.withCheckDigit
-				? `11 digits: not a UPC with lost zeros. If the check digit is missing, the full code is ${verdict.withCheckDigit}`
+			return verdict.length === 10 || verdict.length === 11
+				? `${verdict.length} digits: not a UPC with lost zeros, because the check digit does not match. A digit is missing or wrong, take the code from the original source`
 				: `${verdict.length} digits: a UPC has 12, an EAN 13, a GTIN-14 14 and an EAN-8 or UPC-E 8`;
 		case 'bad-check':
-			return `Wrong check digit for a ${verdict.format}. With the right check digit it would be ${verdict.expected}`;
+			return `Wrong check digit for ${withArticle(verdict.format)}. The mistake can be in any digit, so take the code from the original source instead of changing the last digit`;
 		case 'restored':
-			return `Leading zeros were lost. The full UPC is ${verdict.code}`;
+			return `Leading zeros were lost. The full UPC is ${verdict.code}${rangeNote(verdict.range)}`;
 		case 'valid':
-			return `Valid ${verdict.format}`;
+			return verdict.format === EAN_8_OR_UPC_E
+				? `Valid both as an EAN-8 and as a UPC-E. As a UPC-E, its full UPC-A is ${expandUpcE(verdict.code)}`
+				: `Valid ${verdict.format}${rangeNote(verdict.range)}`;
 	}
 }
 
-export function toUpc(raw: Value): { upc: string | null; text: string } {
+const withNote = (range?: Range) => (range ? { note: rangeNote(range) } : {});
+
+export function toUpc(raw: Value): { upc: string | null; text: string; note?: string } {
 	const verdict = analyze(raw);
+	if (verdict.kind === 'restored') {
+		return { upc: verdict.code, text: 'UPC-A that lost its leading zeros', ...withNote(verdict.range) };
+	}
 	if (verdict.kind !== 'valid') {
 		return { upc: null, text: describe(verdict) };
 	}
@@ -152,31 +219,34 @@ export function toUpc(raw: Value): { upc: string | null; text: string } {
 	if (verdict.format === 'UPC-E') {
 		return { upc: expandUpcE(code), text: 'UPC-E, the short form of this UPC-A' };
 	}
+	if (verdict.format === EAN_8_OR_UPC_E) {
+		return {
+			upc: expandUpcE(code),
+			text: 'Valid both as an EAN-8 and as a UPC-E. An EAN-8 has no UPC-A form. If the package has a UPC-E barcode, its UPC-A is',
+		};
+	}
 	if (code.length === 8) {
 		return { upc: null, text: 'EAN-8: a short code that has no UPC-A form' };
 	}
 	if (code.length === 12) {
-		return { upc: code, text: 'Already a UPC-A' };
+		return { upc: code, text: 'Already a UPC-A', ...withNote(verdict.range) };
 	}
 	if (code.length === 13) {
 		return code[0] === '0'
-			? { upc: code.slice(1), text: 'EAN-13 that starts with 0: the same code as this UPC-A' }
+			? { upc: code.slice(1), text: 'EAN-13 that starts with 0: the same code as this UPC-A', ...withNote(verdict.range) }
 			: { upc: null, text: 'EAN-13 that does not start with 0: it has no UPC-A form' };
 	}
 	if (code.startsWith('00')) {
-		return { upc: code.slice(2), text: 'GTIN-14 that starts with 00: the same code as this UPC-A' };
+		return { upc: code.slice(2), text: '14-digit form of a UPC-A with zeros in front: the same code as this UPC-A', ...withNote(verdict.range) };
 	}
 	if (code[0] === '0') {
-		return { upc: null, text: 'GTIN-14 of an EAN-13 code that does not start with 0: it has no UPC-A form' };
+		return { upc: null, text: '14-digit form of an EAN-13 that does not start with 0: it has no UPC-A form' };
 	}
 	if (code[0] === '9') {
 		return { upc: null, text: 'GTIN-14 that starts with 9 marks a variable measure item: it has no UPC-A form' };
 	}
 	if (code[1] === '0') {
-		return {
-			upc: null,
-			text: `GTIN-14 of a case or pack, not of a single item. If it was built from the item code, the item UPC is ${withCheckDigit(code.slice(2, 13))}. Confirm with the supplier`,
-		};
+		return { upc: null, text: 'GTIN-14 of a case or pack, not of a single item. Ask the supplier for the item UPC' };
 	}
 	return { upc: null, text: 'GTIN-14 of a case or pack whose item code is not a UPC-A' };
 }
@@ -216,7 +286,7 @@ export function checkCode(raw: Value) {
 		message: describe(verdict),
 		fixed: verdict.kind === 'restored' ? verdict.code : null,
 		upcA: conversion.upc,
-		upcANote: conversion.text,
+		upcANote: conversion.text + (conversion.note ?? ''),
 	};
 }
 
@@ -320,6 +390,9 @@ export function checkRows(rows: ProductRow[]) {
 				}
 				if (verdict.kind === 'restored') {
 					fixedUpc = verdict.code;
+				}
+				if ((verdict.kind === 'valid' || verdict.kind === 'restored') && verdict.range) {
+					issues.push(RANGE_ISSUES[verdict.range]);
 				}
 				if (verdict.kind === 'valid' || verdict.kind === 'restored') {
 					code = verdict.code.padStart(14, '0');
