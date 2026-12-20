@@ -8,7 +8,7 @@ export const MAX_WEIGHT = 5000
 export const MIN_DENSITY = 0.0001
 export const MAX_DENSITY = 0.41
 export const CM_PER_INCH = 2.54
-export const LB_PER_KG = 2.20462
+export const LB_PER_KG = 1 / 0.45359237
 
 const EMPTY = new Set([
   'N/A', 'NA', 'N.A.', 'N.A', '#N/A', '-', '--', '---', '...', '?', 'TBD', 'TBA', 'NONE', 'NIL', 'NULL',
@@ -29,7 +29,13 @@ const UPC_ISSUES = {
   'bad-length': 'UPC length is not 8, 12, 13 or 14 digits',
   'bad-check': 'UPC check digit is wrong',
   repeated: 'UPC is not a real code: all digits are the same',
+  placeholder: 'UPC is not a real code: almost all zeros, like a placeholder',
   restored: 'UPC lost its leading zeros, the check digit is valid after restoring them',
+}
+
+const RANGE_ISSUES = {
+  restricted: 'UPC is in a restricted range that Google Merchant Center does not accept',
+  coupon: 'UPC is in a coupon range that Google Merchant Center does not accept',
 }
 
 const PLACEHOLDER = 'Dimensions look like a placeholder cube'
@@ -70,7 +76,7 @@ export function checkCode(raw) {
     message: describe(verdict),
     fixed: verdict.kind === 'restored' ? verdict.code : null,
     upcA: conversion.upc,
-    upcANote: conversion.text,
+    upcANote: conversion.text + (conversion.note ?? ''),
   }
 }
 
@@ -156,6 +162,9 @@ export function checkRows(rows) {
         }
         if (verdict.kind === 'restored') {
           fixedUpc = verdict.code
+        }
+        if (verdict.range) {
+          issues.push(RANGE_ISSUES[verdict.range])
         }
         if (verdict.kind === 'valid' || verdict.kind === 'restored') {
           code = verdict.code.padStart(14, '0')
