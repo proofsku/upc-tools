@@ -57,5 +57,5 @@ test('never suggests a code and flags placeholders and restricted or coupon rang
   assert.doesNotMatch(checkCode('10036000291459').upcANote, /036000291452/)
   assert.equal(checkCode('000000000017').status, 'placeholder')
   assert.match(checkCode('212345678909').upcANote, /restricted range/)
-  assert.ok(checkRows([{ upc: '512345678900' }])[0].issues.includes('UPC is in a coupon range that Google Merchant Center does not accept'))
+  assert.ok(checkRows([{ upc: '512345678900' }]).results[0].issues.includes('UPC is in a coupon range that Google Merchant Center does not accept'))
 })
