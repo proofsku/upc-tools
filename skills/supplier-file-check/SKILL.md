@@ -12,7 +12,7 @@ Checks every row of a product file and reports what is wrong, without changing t
 - Never invent a value. The only fix that is safe without a source is putting back leading zeros when the check digit confirms the result. Everything else is reported for the user to decide.
 - Read every column as text. Reading UPCs as numbers is what breaks them in the first place.
 - Dimensions are expected in inches and weight in pounds. If the file uses centimeters or kilograms, convert first (1 in = 2.54 cm, 1 lb = 0.45359237 kg) and say so.
-- A UPC in scientific notation (`3.60003E+10`) has already lost digits. It cannot be repaired from the file. The user has to take it from the original supplier file or the product.
+- A UPC in scientific notation (`3.60003E+10`) has already lost digits. It cannot be repaired from the file. Only a value that still shows every digit, like `3.6000291452E+10`, is read as the full code. The user has to take it from the original supplier file or the product.
 - A restored or valid code is well formed, not proven to be the right product. The check digit catches every single wrong digit and most swaps of two neighboring digits, but a code with several mistakes can still pass. To see which company licensed a code, look it up in Verified by GS1.
 
 ## Steps

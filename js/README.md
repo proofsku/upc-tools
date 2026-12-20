@@ -74,7 +74,7 @@ toUpc('04252614').upc
 | `restored` | 10 or 11 digits that become a valid UPC-A when the lost leading zeros are put back, with `code` and `range` like `valid` |
 | `bad-check` | Wrong check digit. No corrected code is given: the mistake can be in any digit |
 | `bad-length` | Not 8, 12, 13 or 14 digits, or 10 or 11 digits that do not become a valid UPC-A with zeros in front |
-| `scientific` | Scientific notation such as `3.60003E+10`: the digits cannot be recovered |
+| `scientific` | Scientific notation such as `3.60003E+10`: the digits cannot be recovered. A value that still shows every digit, such as `3.6000291452E+10`, is read as the full code instead |
 | `repeated` | All digits the same, such as `000000000000` |
 | `placeholder` | Almost all zeros, such as `000000000017`: not a real code |
 | `not-digits` | Contains letters or other characters |

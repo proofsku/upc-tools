@@ -43,6 +43,11 @@ class CoreTest(unittest.TestCase):
         self.assertEqual(analyze("512345678900").range, "coupon")
         self.assertIn("Google Merchant Center does not accept it", describe(analyze("212345678909")))
 
+    def test_scientific_notation_with_every_digit_is_read(self):
+        self.assertEqual(analyze("3.6000291452E+10"), Verdict("restored", code="036000291452"))
+        self.assertEqual(analyze("3,6000291452E+10").code, "036000291452")
+        self.assertEqual(analyze("3.60003E+10"), Verdict("scientific"))
+
     def test_decimal_comma_and_non_breaking_space(self):
         self.assertEqual(analyze("1,23457E+11"), Verdict("scientific"))
         self.assertEqual(analyze("036000\u00a0291452").code, "036000291452")

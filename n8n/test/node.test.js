@@ -31,6 +31,8 @@ test('checkCode never suggests a code and flags placeholders and ranges', () => 
 	assert.doesNotMatch(checkCode('036000291453').message, /036000291452/);
 	assert.doesNotMatch(checkCode('10036000291459').upcANote, /036000291452/);
 	assert.equal(checkCode('000000000017').status, 'placeholder');
+	assert.equal(checkCode('3.6000291452E+10').fixed, '036000291452');
+	assert.equal(checkCode('3.60003E+10').status, 'scientific');
 	assert.match(checkCode('212345678909').message, /restricted range/);
 	assert.ok(checkRows([{ upc: '512345678900' }])[0].issues.includes('UPC is in a coupon range that Google Merchant Center does not accept'));
 });

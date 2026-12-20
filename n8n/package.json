@@ -1,6 +1,6 @@
 {
 	"name": "@proofsku/n8n-nodes-supplier-check",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "n8n node that checks supplier product data: UPCs broken by Excel, part numbers turned into dates, package sizes and weights that cannot be real, dimensional weight.",
 	"license": "MIT",
 	"homepage": "https://github.com/proofsku/upc-tools/tree/main/n8n#readme",

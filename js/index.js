@@ -1,4 +1,5 @@
 const SCIENTIFIC = /^[0-9]*[.,]?[0-9]+[eE][+-]?[0-9]+$/;
+const EXACT_SCIENTIFIC = /^([1-9])[.,]([0-9]+)[eE]\+?([0-9]+)$/;
 const SEPARATORS = /[ \u00a0-]/g;
 const TEXT_WRAPPER = /^=?["']+|["']+$/g;
 function checkDigit(body) {
@@ -70,10 +71,12 @@ function analyze(raw) {
   if (value === "") {
     return { kind: "empty" };
   }
-  if (SCIENTIFIC.test(value)) {
+  const exact = EXACT_SCIENTIFIC.exec(value);
+  const allDigitsShown = exact !== null && exact[2].length === Number(exact[3]);
+  if (SCIENTIFIC.test(value) && !allDigitsShown) {
     return { kind: "scientific" };
   }
-  const digits = value.replace(/\.0+$/, "").replace(SEPARATORS, "");
+  const digits = allDigitsShown ? exact[1] + exact[2] : value.replace(/\.0+$/, "").replace(SEPARATORS, "");
   if (!/^[0-9]+$/.test(digits)) {
     return { kind: "not-digits" };
   }

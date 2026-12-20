@@ -21,8 +21,10 @@ test('lost leading zeros are restored', () => {
   assert.equal(describe(analyze('36000291452')), 'Leading zeros were lost. The full UPC is 036000291452')
 })
 
-test('scientific notation cannot be repaired', () => {
+test('scientific notation cannot be repaired unless every digit is shown', () => {
   assert.deepEqual(analyze('3.60003E+10'), { kind: 'scientific' })
+  assert.deepEqual(analyze('3.6000291452E+10'), { kind: 'restored', code: '036000291452' })
+  assert.equal(analyze('3,6000291452E+10').code, '036000291452')
 })
 
 test('wrong check digit does not suggest a code', () => {

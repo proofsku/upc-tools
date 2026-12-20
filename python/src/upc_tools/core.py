@@ -4,6 +4,7 @@ from typing import Optional
 
 SCIENTIFIC = re.compile(r"^[0-9]*[.,]?[0-9]+[eE][+-]?[0-9]+$")
 SEPARATORS = re.compile("[ \u00a0-]")
+EXACT_SCIENTIFIC = re.compile(r"^([1-9])[.,]([0-9]+)[eE]\+?([0-9]+)$")
 TEXT_WRAPPER = re.compile(r"^=?[\"']+|[\"']+$")
 FORMATS = {8: "EAN-8", 12: "UPC-A", 13: "EAN-13", 14: "GTIN-14"}
 EAN_8_OR_UPC_E = "EAN-8 or UPC-E"
@@ -111,9 +112,14 @@ def analyze(raw) -> Verdict:
     value = TEXT_WRAPPER.sub("", str(raw).strip())
     if value == "":
         return Verdict("empty")
-    if SCIENTIFIC.match(value):
+    exact = EXACT_SCIENTIFIC.match(value)
+    all_digits_shown = exact is not None and len(exact.group(2)) == int(exact.group(3))
+    if SCIENTIFIC.match(value) and not all_digits_shown:
         return Verdict("scientific")
-    digits = SEPARATORS.sub("", re.sub(r"\.0+$", "", value))
+    if all_digits_shown:
+        digits = exact.group(1) + exact.group(2)
+    else:
+        digits = SEPARATORS.sub("", re.sub(r"\.0+$", "", value))
     if not re.fullmatch(r"[0-9]+", digits):
         return Verdict("not-digits")
     if len(digits) in (10, 11):
