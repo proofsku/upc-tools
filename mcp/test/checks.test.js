@@ -59,3 +59,8 @@ test('never suggests a code and flags placeholders and restricted or coupon rang
   assert.match(checkCode('212345678909').upcANote, /restricted range/)
   assert.ok(checkRows([{ upc: '512345678900' }]).results[0].issues.includes('UPC is in a coupon range that Google Merchant Center does not accept'))
 })
+
+test('reads a UPC in scientific notation only when every digit is shown', () => {
+  assert.equal(checkCode('3.6000291452E+10').fixed, '036000291452')
+  assert.equal(checkCode('3.60003E+10').status, 'scientific')
+})
