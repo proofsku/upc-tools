@@ -1,6 +1,14 @@
 import unittest
 
-from upc_tools import Verdict, analyze, check_digit, describe, expand_upc_e, to_upc, with_check_digit
+from upc_tools import (
+    Verdict,
+    analyze,
+    check_digit,
+    describe,
+    expand_upc_e,
+    to_upc,
+    with_check_digit,
+)
 
 
 class CoreTest(unittest.TestCase):

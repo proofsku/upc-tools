@@ -1,6 +1,7 @@
+from __future__ import annotations
+
 import re
 from dataclasses import dataclass
-from typing import Optional
 
 SCIENTIFIC = re.compile(r"^[0-9]*[.,]?[0-9]+[eE][+-]?[0-9]+$")
 SEPARATORS = re.compile("[ \u00a0-]")
@@ -27,17 +28,17 @@ CHECK_DIGIT_FORMULA = (
 @dataclass(frozen=True)
 class Verdict:
     kind: str
-    format: Optional[str] = None
-    code: Optional[str] = None
-    length: Optional[int] = None
-    range: Optional[str] = None
+    format: str | None = None
+    code: str | None = None
+    length: int | None = None
+    range: str | None = None
 
 
 @dataclass(frozen=True)
 class Conversion:
-    upc: Optional[str]
+    upc: str | None
     text: str
-    note: Optional[str] = None
+    note: str | None = None
 
 
 def check_digit(body: str) -> int:
@@ -63,7 +64,7 @@ def _is_placeholder(digits: str) -> bool:
     return len(digits) != 8 and len(digits.lstrip("0")) <= 7
 
 
-def _range_of(digits: str) -> Optional[str]:
+def _range_of(digits: str) -> str | None:
     if len(digits) == 12:
         gtin13 = "0" + digits
     elif len(digits) == 14 and digits[0] == "0":
@@ -79,7 +80,7 @@ def _range_of(digits: str) -> Optional[str]:
     return None
 
 
-def range_note(range_: Optional[str]) -> str:
+def range_note(range_: str | None) -> str:
     return RANGE_NOTES.get(range_, "")
 
 

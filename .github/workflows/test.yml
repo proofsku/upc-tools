@@ -44,8 +44,9 @@ jobs:
           node --input-type=module --eval "import { analyze } from '@proofsku/upc-tools'; if (analyze('36000291452').code !== '036000291452') process.exit(1)"
 
   python:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
+      fail-fast: false
       matrix:
         python: ["3.9", "3.12", "3.14"]
     defaults:
