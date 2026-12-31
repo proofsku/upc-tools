@@ -47,3 +47,16 @@ jobs:
           rm -f "$archive" "$archive.sigstore.json"
       - run: ./mcp-publisher login github-oidc
       - run: ./mcp-publisher publish
+
+  release:
+    needs: publish
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: gh release view "$TAG" || gh release create "$TAG" --verify-tag --title "Supplier check MCP server ${TAG##*-v}" --generate-notes

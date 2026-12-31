@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "proofsku-upc-tools"
-version = "0.2.1"
+version = "0.2.2"
 description = "Check UPC, EAN and GTIN codes: check digits, lost leading zeros from Excel, scientific notation, UPC-E and GTIN to UPC conversion."
 readme = "README.md"
 license = "MIT"
@@ -16,10 +16,17 @@ classifiers = [
     "Operating System :: OS Independent",
     "Intended Audience :: Developers",
     "Topic :: Office/Business",
+    "Typing :: Typed",
 ]
 
 [project.urls]
 Homepage = "https://proofsku.com/tools"
+Source = "https://github.com/proofsku/upc-tools"
+Changelog = "https://github.com/proofsku/upc-tools/blob/main/CHANGELOG.md"
+Issues = "https://github.com/proofsku/upc-tools/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+upc_tools = ["py.typed"]

@@ -1,0 +1,41 @@
+name: Wrong verdict or bug
+description: A code gets the wrong answer, or something does not work
+labels: [bug]
+body:
+  - type: input
+    id: value
+    attributes:
+      label: Exact value
+      description: The code as it is in your file. Remove anything private first.
+      placeholder: "36000291452"
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options:
+        - JavaScript library
+        - Python library
+        - MCP server
+        - n8n node
+        - Agent Skill
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "0.2.1"
+  - type: textarea
+    id: actual
+    attributes:
+      label: What you got
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true

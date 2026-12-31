@@ -1,19 +1,20 @@
-# upc-tools
+# proofsku-upc-tools
 
-Small, dependency-free helpers for UPC, EAN and GTIN codes in product data, for Python and JavaScript.
+[![Test](https://github.com/proofsku/upc-tools/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/proofsku/upc-tools/actions/workflows/test.yml)
+[![PyPI](https://img.shields.io/pypi/v/proofsku-upc-tools)](https://pypi.org/project/proofsku-upc-tools/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-12203f)](https://github.com/proofsku/upc-tools/blob/main/LICENSE)
 
-They answer the questions that come up when a supplier file goes through Excel:
+Check UPC, EAN and GTIN codes in product data: check digits, leading zeros lost in Excel, scientific notation, UPC-E and GTIN to UPC. No dependencies, type information included. Also available [for JavaScript](https://www.npmjs.com/package/@proofsku/upc-tools).
 
-- Is the check digit right, and if not, what should it be?
-- Did Excel drop the leading zeros (`36000291452` instead of `036000291452`)?
-- Did the code turn into scientific notation (`3.60003E+10`)? Then the digits are gone and the code has to come from the original source.
-- Is it a UPC-A, EAN-13, EAN-8, UPC-E or GTIN-14, and what is the UPC-A form of it, if any?
-
-## Python
+## Install
 
 ```
 pip install proofsku-upc-tools
 ```
+
+Needs Python 3.9 or later. The import name is `upc_tools`.
+
+## Use
 
 ```python
 from upc_tools import analyze, describe, to_upc, check_digit
@@ -24,9 +25,6 @@ verdict.kind, verdict.code
 
 describe(analyze("036000291453"))
 # 'Wrong check digit for a UPC-A. The mistake can be in any digit, so take the code from the original source instead of changing the last digit'
-
-describe(analyze("3.60003E+10"))
-# 'Scientific notation: Excel has already lost digits, take the code from the original source'
 
 to_upc("00036000291452").upc
 # '036000291452'
@@ -47,25 +45,6 @@ df["upc_status"] = df["UPC"].map(lambda v: describe(analyze(v)))
 
 Read the file with `dtype=str`, otherwise pandas drops the leading zeros itself, and with `keep_default_na=False`, so empty cells stay empty instead of `nan`.
 
-## JavaScript
-
-```
-npm install @proofsku/upc-tools
-```
-
-```js
-import { analyze, describe, toUpc, checkDigit } from '@proofsku/upc-tools'
-
-analyze('36000291452')
-// { kind: 'restored', code: '036000291452' }
-
-describe(analyze('036000291453'))
-// 'Wrong check digit for a UPC-A. The mistake can be in any digit, so take the code from the original source instead of changing the last digit'
-
-toUpc('04252614').upc
-// '042100005264'
-```
-
 ## What `analyze` returns
 
 | kind | Meaning |
@@ -84,9 +63,58 @@ Spaces, non-breaking spaces, dashes, a trailing `.0` and Excel text wrappers suc
 
 A valid check digit means the code is well formed. It does not show that the code was issued to your brand or product: look that up in [Verified by GS1](https://www2.gs1.org/services/verified-by-gs1).
 
-## Excel formulas
+`Verdict` is a frozen dataclass. Fields that do not apply to the kind are `None`.
 
-`PAD_FORMULA` puts lost zeros back in a column of 11-digit UPCs, and `CHECK_DIGIT_FORMULA` returns TRUE when a 12-digit UPC in B2 has a correct check digit.
+## Supported formats
+
+| Format | Digits | UPC-A form |
+|---|---|---|
+| UPC-A | 12 | The code itself |
+| UPC-E | 8, starts with 0 or 1 | Always, by expanding it |
+| EAN-13 | 13 | Only when it starts with 0 |
+| EAN-8 | 8 | None |
+| GTIN-14 | 14 | Only when it starts with 00 |
+
+## Which conversions are safe
+
+| Input | What `toUpc` / `to_upc` gives | Check it yourself? |
+|---|---|---|
+| UPC-A, EAN-13 that starts with 0, GTIN-14 that starts with 00 | The same code as 12 digits | No |
+| UPC-E | Its full UPC-A | No |
+| 10 or 11 digits with a matching check digit | The UPC with its zeros back | Yes, on a sample: about 1 in 10 random numbers passes the check digit by chance |
+| 8 digits valid both as EAN-8 and as UPC-E | The UPC-A of the UPC-E reading | Yes, look at the barcode on the package |
+| Wrong check digit, wrong length, scientific notation with lost digits | No code | Take the code from the original source |
+| Other EAN-13, EAN-8 and GTIN-14 codes | No code | There is no UPC-A form. For a case GTIN-14, ask the supplier for the item UPC |
+
+## API reference
+
+### `analyze(raw) -> Verdict`
+
+Reads one cell value, a string or a number, and says what it is. It does not raise on bad values: they get a kind that names the problem.
+
+### `describe(verdict) -> str`
+
+One English sentence about a verdict, for a report or an error message.
+
+### `to_upc(raw) -> Conversion`
+
+Returns a frozen dataclass with `upc`, `text` and `note`. `upc` is the 12-digit UPC-A or `None`, `text` gives the reason, and `note` is only set for restricted and coupon ranges.
+
+### `check_digit(body) -> int`
+
+The check digit for a code without its last digit. `with_check_digit(body)` returns the full code. Both expect a string of digits and raise `ValueError` on letters.
+
+### `expand_upc_e(code) -> str`
+
+The 12-digit UPC-A of an 8-digit UPC-E. It does not check the code, so run `analyze` first.
+
+### `range_note(range_) -> str`
+
+The note for `restricted` or `coupon`, or an empty string.
+
+### `PAD_FORMULA`, `CHECK_DIGIT_FORMULA`
+
+Excel formulas. The first puts lost zeros back in a column of 11-digit UPCs that starts in A2. The second returns TRUE when the 12-digit UPC in B2 has a correct check digit.
 
 ## Online versions
 
@@ -106,6 +134,12 @@ Background on the problems this library checks for:
 - [GTIN-14 and case pack barcodes: why a 14-digit code is not the item UPC](https://proofsku.com/guides/gtin-14-case-pack-barcode)
 - [What the numbers on a UPC mean](https://proofsku.com/guides/what-upc-numbers-mean)
 
+## Versions
+
+Both packages follow [Semantic Versioning](https://semver.org). While the version is 0.x, a change that can break your code raises the middle number, and fixes raise the last one. The wording of `describe` can change in any release, so compare `kind`, not the text. Changes are listed in the [changelog](https://github.com/proofsku/upc-tools/blob/main/CHANGELOG.md).
+
+JavaScript and Python are tested on every change against the same [set of example codes](https://github.com/proofsku/upc-tools/blob/main/testdata/codes.json).
+
 ## License
 
-MIT
+MIT. This library is published by [ProofSKU](https://proofsku.com), which checks whole auto parts product files.

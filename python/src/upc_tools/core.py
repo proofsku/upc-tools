@@ -5,6 +5,7 @@ from typing import Optional
 SCIENTIFIC = re.compile(r"^[0-9]*[.,]?[0-9]+[eE][+-]?[0-9]+$")
 SEPARATORS = re.compile("[ \u00a0-]")
 EXACT_SCIENTIFIC = re.compile(r"^([1-9])[.,]([0-9]+)[eE]\+?([0-9]+)$")
+WHITESPACE = "\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
 TEXT_WRAPPER = re.compile(r"^=?[\"']+|[\"']+$")
 FORMATS = {8: "EAN-8", 12: "UPC-A", 13: "EAN-13", 14: "GTIN-14"}
 EAN_8_OR_UPC_E = "EAN-8 or UPC-E"
@@ -108,8 +109,8 @@ def _with_article(format_: str) -> str:
     return ("an " if format_.startswith("EAN") else "a ") + format_
 
 
-def analyze(raw) -> Verdict:
-    value = TEXT_WRAPPER.sub("", str(raw).strip())
+def analyze(raw: object) -> Verdict:
+    value = TEXT_WRAPPER.sub("", str(raw).strip(WHITESPACE))
     if value == "":
         return Verdict("empty")
     exact = EXACT_SCIENTIFIC.match(value)
@@ -185,7 +186,7 @@ def describe(verdict: Verdict) -> str:
     return f"Valid {verdict.format}{range_note(verdict.range)}"
 
 
-def to_upc(raw) -> Conversion:
+def to_upc(raw: object) -> Conversion:
     verdict = analyze(raw)
     note = range_note(verdict.range) or None
     if verdict.kind == "restored":

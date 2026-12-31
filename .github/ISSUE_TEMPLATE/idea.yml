@@ -1,0 +1,14 @@
+name: Idea
+description: A check or a format that is missing
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What goes wrong in your product data today
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example values and the result you would like

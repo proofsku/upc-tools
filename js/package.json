@@ -1,6 +1,6 @@
 {
   "name": "@proofsku/upc-tools",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Check UPC, EAN and GTIN codes: check digits, lost leading zeros from Excel, scientific notation, UPC-E and GTIN to UPC conversion.",
   "type": "module",
   "main": "index.js",
@@ -22,6 +22,7 @@
     "url": "git+https://github.com/proofsku/upc-tools.git",
     "directory": "js"
   },
+  "bugs": "https://github.com/proofsku/upc-tools/issues",
   "license": "MIT",
   "engines": {
     "node": ">=18"

@@ -1,5 +1,9 @@
 # supplier-check-mcp
 
+[![Test](https://github.com/proofsku/upc-tools/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/proofsku/upc-tools/actions/workflows/test.yml)
+[![npm](https://img.shields.io/npm/v/@proofsku/supplier-check-mcp)](https://www.npmjs.com/package/@proofsku/supplier-check-mcp)
+[![License: MIT](https://img.shields.io/badge/license-MIT-12203f)](https://github.com/proofsku/upc-tools/blob/main/LICENSE)
+
 An MCP server that checks rows of a supplier product file before you list them on Amazon, eBay, Shopify or Google Merchant Center. It runs locally, needs no API key and sends nothing anywhere.
 
 ## Tools

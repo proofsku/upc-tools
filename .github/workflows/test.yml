@@ -1,0 +1,105 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  javascript:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ["18", "20", "22", "24"]
+    defaults:
+      run:
+        working-directory: js
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test
+
+  javascript-package:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: js
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: node --test --experimental-test-coverage --test-coverage-include=index.js --test-coverage-lines=95 --test-coverage-branches=90
+      - run: npx --yes --package typescript@5 tsc --noEmit --strict --module nodenext --target es2022 types/check.ts
+      - run: |
+          archive="$PWD/$(npm pack --silent)"
+          cd "$(mktemp -d)"
+          npm init --yes > /dev/null
+          npm install "$archive"
+          node --input-type=module --eval "import { analyze } from '@proofsku/upc-tools'; if (analyze('36000291452').code !== '036000291452') process.exit(1)"
+
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.9", "3.12", "3.14"]
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: PYTHONPATH=src python -m unittest discover -s tests
+
+  python-package:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build coverage ruff
+      - run: ruff check src tests
+      - run: PYTHONPATH=src coverage run --branch --source=upc_tools -m unittest discover -s tests
+      - run: coverage report --show-missing --fail-under=95
+      - run: python -m build
+      - run: python -m pip install dist/*.whl
+      - run: python -m unittest discover -s tests
+
+  mcp:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: node --test
+
+  n8n:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: n8n
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test

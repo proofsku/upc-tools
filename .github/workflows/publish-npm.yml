@@ -24,3 +24,16 @@ jobs:
           registry-url: "https://registry.npmjs.org"
       - run: node --test
       - run: npm publish --access public
+
+  release:
+    needs: publish
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: gh release view "$TAG" || gh release create "$TAG" --verify-tag --title "upc-tools for JavaScript ${TAG##*-v}" --notes "See the [changelog](https://github.com/proofsku/upc-tools/blob/main/CHANGELOG.md)."

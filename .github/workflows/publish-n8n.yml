@@ -27,3 +27,16 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npm view "@proofsku/n8n-nodes-supplier-check@$(node -p "require('./package.json').version")" version | grep -q . || npm publish --access public --provenance
+
+  release:
+    needs: publish
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: gh release view "$TAG" || gh release create "$TAG" --verify-tag --title "Supplier check n8n node ${TAG##*-v}" --generate-notes

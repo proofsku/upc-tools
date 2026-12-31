@@ -1,5 +1,9 @@
 # @proofsku/n8n-nodes-supplier-check
 
+[![Test](https://github.com/proofsku/upc-tools/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/proofsku/upc-tools/actions/workflows/test.yml)
+[![npm](https://img.shields.io/npm/v/@proofsku/n8n-nodes-supplier-check)](https://www.npmjs.com/package/@proofsku/n8n-nodes-supplier-check)
+[![License: MIT](https://img.shields.io/badge/license-MIT-12203f)](https://github.com/proofsku/upc-tools/blob/main/LICENSE)
+
 An [n8n](https://n8n.io) community node that checks supplier product data before you list it on Amazon, eBay, Shopify or Google Merchant Center. It runs inside your workflow, has no dependencies and sends nothing anywhere.
 
 ## Operations

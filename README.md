@@ -1,70 +1,74 @@
-# upc-tools
+<p align="center">
+  <img src="assets/banner.svg" alt="upc-tools: UPC, EAN and GTIN checks for product data that went through Excel" width="100%">
+</p>
 
-Small, dependency-free helpers for UPC, EAN and GTIN codes in product data, for Python and JavaScript.
+[![Test](https://github.com/proofsku/upc-tools/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/proofsku/upc-tools/actions/workflows/test.yml)
+[![npm](https://img.shields.io/npm/v/@proofsku/upc-tools)](https://www.npmjs.com/package/@proofsku/upc-tools)
+[![PyPI](https://img.shields.io/pypi/v/proofsku-upc-tools)](https://pypi.org/project/proofsku-upc-tools/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-12203f)](https://github.com/proofsku/upc-tools/blob/main/LICENSE)
 
-They answer the questions that come up when a supplier file goes through Excel:
+Find out what is wrong with a UPC, EAN or GTIN code in a supplier file, and get the full code back when that is really possible.
 
-- Is the check digit right, and if not, what should it be?
-- Did Excel drop the leading zeros (`36000291452` instead of `036000291452`)?
-- Did the code turn into scientific notation (`3.60003E+10`)? Then the digits are gone and the code has to come from the original source.
-- Is it a UPC-A, EAN-13, EAN-8, UPC-E or GTIN-14, and what is the UPC-A form of it, if any?
+- **Repairs only what can be checked.** Lost leading zeros come back when the check digit confirms them.
+- **Does not guess.** A wrong check digit can come from a mistake in any digit, so no corrected code is suggested.
+- **Same answers in JavaScript and Python.** Both are tested against one set of example codes.
+- **No dependencies**, with type information in both packages.
 
-## Python
+## Quick start
 
-```
-pip install proofsku-upc-tools
-```
-
-```python
-from upc_tools import analyze, describe, to_upc, check_digit
-
-verdict = analyze("36000291452")
-verdict.kind, verdict.code
-# ('restored', '036000291452')
-
-describe(analyze("036000291453"))
-# 'Wrong check digit for a UPC-A. The mistake can be in any digit, so take the code from the original source instead of changing the last digit'
-
-describe(analyze("3.60003E+10"))
-# 'Scientific notation: Excel has already lost digits, take the code from the original source'
-
-to_upc("00036000291452").upc
-# '036000291452'
-
-check_digit("03600029145")
-# 2
-```
-
-With pandas:
-
-```python
-import pandas as pd
-from upc_tools import analyze, describe
-
-df = pd.read_csv("supplier.csv", dtype=str, keep_default_na=False)
-df["upc_status"] = df["UPC"].map(lambda v: describe(analyze(v)))
-```
-
-Read the file with `dtype=str`, otherwise pandas drops the leading zeros itself, and with `keep_default_na=False`, so empty cells stay empty instead of `nan`.
-
-## JavaScript
+### JavaScript
 
 ```
 npm install @proofsku/upc-tools
 ```
 
 ```js
-import { analyze, describe, toUpc, checkDigit } from '@proofsku/upc-tools'
+import { analyze, describe, toUpc } from '@proofsku/upc-tools'
 
 analyze('36000291452')
 // { kind: 'restored', code: '036000291452' }
 
-describe(analyze('036000291453'))
-// 'Wrong check digit for a UPC-A. The mistake can be in any digit, so take the code from the original source instead of changing the last digit'
+describe(analyze('3.60003E+10'))
+// 'Scientific notation: Excel has already lost digits, take the code from the original source'
 
 toUpc('04252614').upc
 // '042100005264'
 ```
+
+[JavaScript documentation](js/README.md)
+
+### Python
+
+```
+pip install proofsku-upc-tools
+```
+
+```python
+from upc_tools import analyze, describe, to_upc
+
+analyze("36000291452").code
+# '036000291452'
+
+describe(analyze("3.60003E+10"))
+# 'Scientific notation: Excel has already lost digits, take the code from the original source'
+
+to_upc("04252614").upc
+# '042100005264'
+```
+
+[Python documentation](python/README.md), with a pandas example
+
+## Use it where you work
+
+| Tool | What it is for | Start here |
+|---|---|---|
+| [JavaScript library](js/README.md) | Node.js and browser code | `npm install @proofsku/upc-tools` |
+| [Python library](python/README.md) | Scripts and pandas | `pip install proofsku-upc-tools` |
+| [GitHub Action](https://github.com/proofsku/upc-check-action) | Bad codes marked on their line in a pull request | `uses: proofsku/upc-check-action@v1` |
+| [MCP server](mcp/README.md) | UPC, size, weight and whole row checks for AI assistants | `npx -y @proofsku/supplier-check-mcp` |
+| [n8n node](n8n/README.md) | The same checks in n8n workflows | `@proofsku/n8n-nodes-supplier-check` |
+| [Agent Skill](skills/supplier-file-check/SKILL.md) | A report on a whole CSV or XLSX file from Claude Code and other agents | `npx skills add proofsku/upc-tools` |
+| [Browser tools](https://proofsku.com/tools) | Single codes and pasted columns, nothing to install | [proofsku.com/tools](https://proofsku.com/tools) |
 
 ## What `analyze` returns
 
@@ -84,39 +88,26 @@ Spaces, non-breaking spaces, dashes, a trailing `.0` and Excel text wrappers suc
 
 A valid check digit means the code is well formed. It does not show that the code was issued to your brand or product: look that up in [Verified by GS1](https://www2.gs1.org/services/verified-by-gs1).
 
-## Excel formulas
+## Supported formats
 
-`PAD_FORMULA` puts lost zeros back in a column of 11-digit UPCs, and `CHECK_DIGIT_FORMULA` returns TRUE when a 12-digit UPC in B2 has a correct check digit.
+| Format | Digits | UPC-A form |
+|---|---|---|
+| UPC-A | 12 | The code itself |
+| UPC-E | 8, starts with 0 or 1 | Always, by expanding it |
+| EAN-13 | 13 | Only when it starts with 0 |
+| EAN-8 | 8 | None |
+| GTIN-14 | 14 | Only when it starts with 00 |
 
-## Agent skill
+## Which conversions are safe
 
-[`skills/supplier-file-check`](skills/supplier-file-check/SKILL.md) is an Agent Skill for Claude Code and other AI agents. It checks a whole supplier product file (CSV or XLSX) with this library plus part number, size and weight checks, and writes a report next to the file without changing your values.
-
-```
-npx skills add proofsku/upc-tools
-```
-
-## MCP server
-
-[`mcp`](mcp/README.md) is an MCP server with the same checks for AI assistants: UPC codes from spreadsheets, package sizes and weights (with dimensional weight), and whole product rows. It runs locally and needs no API key.
-
-```
-claude mcp add supplier-check -- npx -y @proofsku/supplier-check-mcp
-```
-
-## n8n node
-
-[`n8n`](n8n/README.md) is an n8n community node with the same checks for workflows: UPC codes, package sizes and weights, and whole product rows. Install it in self-hosted n8n under Settings, Community Nodes: `@proofsku/n8n-nodes-supplier-check`.
-
-## GitHub Action
-
-[UPC check for CSV files](https://github.com/marketplace/actions/upc-check-for-csv-files) runs the same checks on CSV and TSV files in a repository and marks each bad code on its line in the pull request: `uses: proofsku/upc-check-action@v1`. Source: [proofsku/upc-check-action](https://github.com/proofsku/upc-check-action).
-
-## Online versions
-
-The same checks run in the free browser tools at [proofsku.com/tools](https://proofsku.com/tools): UPC check digit calculator, UPC leading zeros fixer and GTIN to UPC converter. [ProofSKU](https://proofsku.com) also checks whole auto parts product files (UPCs, part numbers, sizes and weights). This library is published by ProofSKU.
-
-The browser tools are listed in [awesome-amazon-seller](https://github.com/ScaleLeap/awesome-amazon-seller), a curated list of tools for Amazon sellers.
+| Input | What `toUpc` / `to_upc` gives | Check it yourself? |
+|---|---|---|
+| UPC-A, EAN-13 that starts with 0, GTIN-14 that starts with 00 | The same code as 12 digits | No |
+| UPC-E | Its full UPC-A | No |
+| 10 or 11 digits with a matching check digit | The UPC with its zeros back | Yes, on a sample: about 1 in 10 random numbers passes the check digit by chance |
+| 8 digits valid both as EAN-8 and as UPC-E | The UPC-A of the UPC-E reading | Yes, look at the barcode on the package |
+| Wrong check digit, wrong length, scientific notation with lost digits | No code | Take the code from the original source |
+| Other EAN-13, EAN-8 and GTIN-14 codes | No code | There is no UPC-A form. For a case GTIN-14, ask the supplier for the item UPC |
 
 ## Guides
 
@@ -130,6 +121,16 @@ Background on the problems this library checks for:
 - [GTIN-14 and case pack barcodes: why a 14-digit code is not the item UPC](https://proofsku.com/guides/gtin-14-case-pack-barcode)
 - [What the numbers on a UPC mean](https://proofsku.com/guides/what-upc-numbers-mean)
 
+## Versions
+
+Both packages follow [Semantic Versioning](https://semver.org). While the version is 0.x, a change that can break your code raises the middle number, and fixes raise the last one. The wording of `describe` can change in any release, so compare `kind`, not the text. Changes are listed in the [changelog](https://github.com/proofsku/upc-tools/blob/main/CHANGELOG.md).
+
+JavaScript and Python are tested on every change against the same [set of example codes](https://github.com/proofsku/upc-tools/blob/main/testdata/codes.json).
+
+## Contributing
+
+Found a wrong verdict? [Open an issue](https://github.com/proofsku/upc-tools/issues/new/choose) with the code. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to run the tests, and [SECURITY.md](SECURITY.md) how to report a security problem.
+
 ## License
 
-MIT
+[MIT](LICENSE). This library is published by [ProofSKU](https://proofsku.com), which checks whole auto parts product files.
